@@ -34,6 +34,10 @@ GEMINI_API_KEY = env('GEMINI_API_KEY')
 # "gemini-flash-latest" is Google's alias for its current Flash model, so the
 # AI chat keeps working when older models are retired.
 GEMINI_MODEL = env('GEMINI_MODEL', 'gemini-flash-latest')
+# Asked instead when the main model is overloaded or fails, which Gemini's
+# busiest models do regularly. Give it the same name as GEMINI_MODEL to
+# switch the backup off.
+GEMINI_FALLBACK_MODEL = env('GEMINI_FALLBACK_MODEL', 'gemini-flash-lite-latest')
 # Folder for the bot's own data (the /link table)
 DATA_DIR = env('DATA_DIR', 'data')
 

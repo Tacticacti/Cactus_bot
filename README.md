@@ -62,11 +62,12 @@ DISCORD_CHANNEL_ID=your_discord_channel_id
 GEMINI_API_KEY=your_google_api_key
 ```
 
-Two optional settings:
+Three optional settings:
 
 | Setting | Default | Meaning |
 | :--- | :--- | :--- |
 | `GEMINI_MODEL` | `gemini-flash-latest` | Which Gemini model answers pings. The default follows Google's current Flash model. |
+| `GEMINI_FALLBACK_MODEL` | `gemini-flash-lite-latest` | The model asked instead when the main one is overloaded or fails. |
 | `DATA_DIR` | `data` | Folder for the `/link` table when the bot runs without Docker. |
 
 #### 🕵️ How to get your AOC_VIEW_KEY:
