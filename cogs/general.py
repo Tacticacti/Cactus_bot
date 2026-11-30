@@ -1,9 +1,8 @@
 import discord
 from discord import app_commands
 from discord.ext import commands
-import datetime
-import config
-from utils import aoc, storage
+
+from utils import aoc, leaderboard, season, storage
 
 class General(commands.Cog):
     def __init__(self, bot):
@@ -15,32 +14,40 @@ class General(commands.Cog):
 
     @app_commands.command(name="next", description="Countdown to the next puzzle unlock")
     async def next(self, interaction: discord.Interaction):
-        # Timezone logic
-        est = datetime.timezone(datetime.timedelta(hours=-5))
-        now = datetime.datetime.now(est)
-        
-        # Target is next midnight
-        target = (now + datetime.timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
-        
-        remaining = target - now
+        # Puzzles unlock at midnight in Advent of Code's time zone (UTC-5)
+        now = season.aoc_now()
+        remaining = season.next_unlock(now) - now
         hours, remainder = divmod(int(remaining.total_seconds()), 3600)
         minutes, seconds = divmod(remainder, 60)
-        
+
         await interaction.response.send_message(f"⏳ **Next Puzzle Unlock:** {hours}h {minutes}m {seconds}s")
 
     @app_commands.command(name="check_api", description="Verify Advent of Code credentials")
     async def check_api(self, interaction: discord.Interaction):
         await interaction.response.send_message("🔍 Verifying credentials with HQ...", ephemeral=True)
-        
-        data = aoc.get_leaderboard_data()
-        
-        if data:
-            member_count = len(data.get('members', {}))
-            await interaction.followup.send(f"✅ **Connection Established.** Linked to leaderboard with {member_count} operatives.")
-        else:
-            await interaction.followup.send("❌ **Connection Failed.** Check credentials in config.")
 
-    # --- UPDATED LINK COMMAND ---
+        try:
+            data = await aoc.get_leaderboard()
+        except aoc.AocRejected as error:
+            await interaction.followup.send(
+                f"❌ **Connection Failed.** {error}. The usual cause is a wrong or outdated view key: "
+                "open your private leaderboard on adventofcode.com as its owner, copy the `view_key` from "
+                "its read-only link into `AOC_VIEW_KEY` and restart the bot. A wrong leaderboard ID gives the same result."
+            )
+            return
+        except aoc.AocUnreachable:
+            await interaction.followup.send(
+                "❌ **Connection Failed.** Advent of Code could not be reached. Try again in 15 minutes."
+            )
+            return
+        except aoc.AocError:
+            await interaction.followup.send("❌ **Connection Failed.** Check credentials in config.")
+            return
+
+        member_count = len(data.get('members', {}))
+        await interaction.followup.send(f"✅ **Connection Established.** Linked to leaderboard with {member_count} operatives.")
+
+    # --- LINK COMMAND ---
     @app_commands.command(name="link", description="Link your Advent of Code name to your Discord account for pings.")
     @app_commands.describe(aoc_name="Your exact username on the Advent of Code leaderboard")
     async def link(self, interaction: discord.Interaction, aoc_name: str):
@@ -58,21 +65,12 @@ class General(commands.Cog):
         await interaction.response.defer(ephemeral=True)
 
         # 3. Verify Existence on Leaderboard
-        data = aoc.get_leaderboard_data()
+        data = await aoc.get_leaderboard_data()
         if not data:
             await interaction.followup.send("❌ **Network Error:** Could not fetch leaderboard. Try again later.")
             return
 
-        valid_members = {}
-        members = data.get('members', {})
-        
-        for member_id, details in members.items():
-            name = details.get('name')
-            if name:
-                valid_members[name.lower()] = name
-            else:
-                anon_key = f"anon #{member_id}"
-                valid_members[anon_key] = f"Anon #{member_id}"
+        valid_members = leaderboard.valid_names(data.get('members', {}))
 
         # 4. Check Match
         input_lower = aoc_name.lower()
@@ -97,7 +95,7 @@ class General(commands.Cog):
 
         # 6. Save
         success = storage.save_user(correct_name, interaction.user.id)
-        
+
         if success:
             await interaction.followup.send(
                 f"✅ **Identity Verified.** Linked `{correct_name}` to {interaction.user.mention}.",

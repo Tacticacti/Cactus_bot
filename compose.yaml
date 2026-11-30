@@ -1,0 +1,25 @@
+# Runs the bot and restarts it automatically.
+#
+#   docker compose up -d --build    start, or update after a code change
+#   docker compose logs -f          watch the log
+#   docker compose stop             stop the bot
+#
+# Never add "-v" to "docker compose down": it deletes the /link table.
+services:
+  bot:
+    build: .
+    restart: unless-stopped         # back after a crash or a server reboot
+    env_file: .env                  # the five secrets; this file is never committed
+    environment:
+      DATA_DIR: /app/data
+    volumes:
+      - cactus-data:/app/data       # the /link table survives updates
+    stop_signal: SIGINT             # lets the bot log out of Discord cleanly
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"             # at most 3 x 10 MB of logs on disk
+        max-file: "3"
+
+volumes:
+  cactus-data:

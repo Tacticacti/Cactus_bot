@@ -1,0 +1,7 @@
+# These files are used on Linux and must keep Unix line endings, also in a Windows checkout
+Dockerfile text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.sh text eol=lf
+.env.example text eol=lf
+.dockerignore text eol=lf
