@@ -6,3 +6,12 @@ data/
 .venv/
 venv/
 .idea/
+
+# AI planning notes (superpowers), not part of the bot
+docs/superpowers/
+.superpowers/
+
+# Python and OS leftovers
+*.py[cod]
+*.log
+Thumbs.db
